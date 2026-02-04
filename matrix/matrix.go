@@ -39,6 +39,30 @@ func (m Matrix) Shape() (int, int) {
 	return m.Rows(), m.Cols()
 }
 
+func (m Matrix) Copy() Matrix {
+	rows, cols := m.Shape()
+	data := New(rows, cols)
+	for i := range rows {
+		for j := range cols {
+			data[i][j] = m[i][j]
+		}
+	}
+
+	return data
+}
+
+func (m Matrix) Apply(fn func(float64) float64) Matrix {
+	rows, cols := m.Shape()
+	data := New(rows, cols)
+	for i := range rows {
+		for j := range cols {
+			data[i][j] = fn(m[i][j])
+		}
+	}
+
+	return data
+}
+
 func New(rows, cols int) Matrix {
 	data := make([][]float64, rows)
 	for i := range data {
