@@ -14,6 +14,7 @@ var (
 	errorDifferentShape                 = errors.New("Input matrices have different shape")
 	errorMatrixVectorShapeRow           = errors.New("Input vector dimension must be the same as Matrix.Rows()")
 	errorMatrixVectorShapeCol           = errors.New("Input vector dimension must be the same as Matrix.Cols()")
+	errorInvalidBroadcastDimensions     = errors.New("Bradcasting needs the seconds vector to have either 1 row or 1 column")
 )
 
 type Matrix [][]float64
@@ -148,8 +149,24 @@ func Add(u, v Matrix) (Matrix, error) {
 
 func AddVectorRows(u Matrix, v vector.Vector) (Matrix, error) {
 	rows, cols := u.Shape()
-	if rows != v.Dim() {
+	if cols != v.Dim() {
 		return nil, errorMatrixVectorShapeRow
+	}
+
+	data := New(rows, cols)
+	for i := range rows {
+		for j := range cols {
+			data[i][j] = u[i][j] + v[j]
+		}
+	}
+
+	return data, nil
+}
+
+func AddVectorCols(u Matrix, v vector.Vector) (Matrix, error) {
+	rows, cols := u.Shape()
+	if rows != v.Dim() {
+		return nil, errorMatrixVectorShapeCol
 	}
 
 	data := New(rows, cols)
@@ -162,20 +179,20 @@ func AddVectorRows(u Matrix, v vector.Vector) (Matrix, error) {
 	return data, nil
 }
 
-func AddVectorCols(u Matrix, v vector.Vector) (Matrix, error) {
-	rows, cols := u.Shape()
-	if cols != v.Dim() {
-		return nil, errorMatrixVectorShapeCol
+func AddMatrixBroadCols(u, v Matrix) (Matrix, error) {
+	rows, _ := u.Shape()
+
+	if v.Rows() != 1 && v.Cols() != 1 {
+		return nil, errorInvalidBroadcastDimensions
 	}
 
-	data := New(rows, cols)
-	for i := range rows {
-		for j := range cols {
-			data[i][j] = u[i][j] + v[j]
-		}
+	if rows == v.Rows() {
+		return AddVectorCols(u, Transpose(v)[0])
+	} else if rows == v.Cols() {
+		return AddVectorCols(u, v[0])
+	} else {
+		return nil, errorDifferentShape
 	}
-
-	return data, nil
 }
 
 func Sub(u, v Matrix) (Matrix, error) {
@@ -196,14 +213,14 @@ func Sub(u, v Matrix) (Matrix, error) {
 
 func SubVectorRows(u Matrix, v vector.Vector) (Matrix, error) {
 	rows, cols := u.Shape()
-	if rows != v.Dim() {
+	if cols != v.Dim() {
 		return nil, errorMatrixVectorShapeRow
 	}
 
 	data := New(rows, cols)
 	for i := range rows {
 		for j := range cols {
-			data[i][j] = u[i][j] - v[i]
+			data[i][j] = u[i][j] - v[j]
 		}
 	}
 
@@ -212,18 +229,34 @@ func SubVectorRows(u Matrix, v vector.Vector) (Matrix, error) {
 
 func SubVectorCols(u Matrix, v vector.Vector) (Matrix, error) {
 	rows, cols := u.Shape()
-	if cols != v.Dim() {
+	if rows != v.Dim() {
 		return nil, errorMatrixVectorShapeCol
 	}
 
 	data := New(rows, cols)
 	for i := range rows {
 		for j := range cols {
-			data[i][j] = u[i][j] + v[j]
+			data[i][j] = u[i][j] + v[i]
 		}
 	}
 
 	return data, nil
+}
+
+func SubMatrixBroadCols(u, v Matrix) (Matrix, error) {
+	rows, _ := u.Shape()
+
+	if v.Rows() != 1 && v.Cols() != 1 {
+		return nil, errorInvalidBroadcastDimensions
+	}
+
+	if rows == v.Rows() {
+		return SubVectorCols(u, Transpose(v)[0])
+	} else if rows == v.Cols() {
+		return SubVectorCols(u, v[0])
+	} else {
+		return nil, errorDifferentShape
+	}
 }
 
 func Transpose(u Matrix) Matrix {
